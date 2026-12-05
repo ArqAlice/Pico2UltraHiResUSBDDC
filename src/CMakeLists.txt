@@ -70,6 +70,7 @@ target_link_libraries(Pico2UltraHiResUSBDDC
         usb_device 
         pico_multicore
         hardware_clocks
+        hardware_adc
         hardware_dma
         hardware_pwm
         pico_audio

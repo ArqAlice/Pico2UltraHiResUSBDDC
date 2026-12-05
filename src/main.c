@@ -20,6 +20,7 @@
 #include "hardware/sync.h"
 #include "hardware/timer.h"
 #include "hardware/regs/intctrl.h"
+#include "hardware/adc.h"
 #include "common.h"
 #include "usb_device_control.h"
 #include "transmit_to_dac.h"
@@ -211,6 +212,13 @@ int main(void)
 
 	stdout_uart_init();
 
+	if (USE_ADC_VOLUME)
+	{
+		adc_init();
+		adc_gpio_init(ADC_PIN_NUM);                //ADC0(GPIO26)の端子設定
+		adc_select_input(ADC_NUM);                    //ADC0を設定
+	}
+
 	// テストモード用ピンを有効化
 	if (TEST_MODE)
 	{
@@ -227,6 +235,7 @@ int main(void)
 	initialize_ringbuffer(SIZE_UPSAMPLE_CORE0, false, &buffer_upsr_data_Rch_0); // Core1転送用
 
 	// オーディオステータス初期化
+	memset(&audio_state, 0, sizeof(AUDIO_STATE));
 	audio_state.freq = AUDIO_INITIAL_FREQ;
 	audio_state.bit_depth = 16;
 	audio_state.mute = false;
@@ -281,6 +290,8 @@ int main(void)
 	while (true)
 	{
 		// watchdog_update();
+
+		volume_control();
 
 		// Idle clock-down state machine (HIGH_POWER mode only).
 		// MUST run before upsampling: any pending work restores the original

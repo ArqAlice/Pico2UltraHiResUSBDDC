@@ -83,6 +83,13 @@
 #define EXT_POWER_ENABLE_PIN (3)
 #define BOOT_WAIT_TIME_US (50000)
 
+// Volume Function
+#define USE_ADC_VOLUME (false)
+#define ADC_PIN_NUM (26)
+#define ADC_NUM (0)
+#define ADC_VOL_REVERSE_RESCUE (false)
+#define COEF_FILTER (0.25)
+
 // User Configurable end ------------------------------------------------------------
 
 // システムクロック
@@ -196,11 +203,8 @@ typedef struct
 {
 	uint32_t freq;		// 周波数系列軸・倍率軸用(既存)
 	uint32_t bit_depth; // ビット深度軸用(追加)
-	int16_t now_volume;
 	int16_t acq_volume;
 	float vol_float;
-	int16_t vol_mul;
-	uint32_t vol_shift;
 	bool mute;
 } AUDIO_STATE;
 
