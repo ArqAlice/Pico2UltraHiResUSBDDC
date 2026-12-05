@@ -534,7 +534,7 @@ static struct audio_control_cmd
 static void audio_set_volume(int16_t volume)
 {
 	audio_state.acq_volume = volume;
-	volume_control();
+	//volume_control();
 }
 
 static void audio_cmd_packet(struct usb_endpoint *ep)

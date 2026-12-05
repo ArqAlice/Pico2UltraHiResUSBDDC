@@ -549,17 +549,17 @@ bool get_ess_dac_mute(void)
 	return is_ess_dac_mute;
 }
 
-void ess_dac_volume(void)
+void ess_dac_volume(int16_t vol_ctrl)
 {
 	static int16_t volume = 0;
-	if (audio_state.acq_volume != volume)
+	if (vol_ctrl != volume)
 	{
 		uint8_t i2cbuf[20] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 		I2C_RB_DATA i2c_rb_buf;
 
 		if (KIND_ESS_DAC == ES9038Q2M)
 		{
-			float vol_dB_2 = -saturation_f32((float)audio_state.acq_volume / 128.0, 0.0, -256.0);
+			float vol_dB_2 = -saturation_f32((float)vol_ctrl / 128.0, 0.0, -256.0);
 			i2cbuf[0] = 0x0F; // Resister #15 volume1
 			i2cbuf[1] = (uint8_t)vol_dB_2;
 			i2cbuf[2] = (uint8_t)vol_dB_2;
@@ -570,7 +570,7 @@ void ess_dac_volume(void)
 			// THD compensationの音量による影響を補正する
 			if (ENABLE_ESS_THD_COMPEN_VOL_CORR && ENABLE_ESS_DAC_THD_COMPEN)
 			{
-				float vol = saturation_f32(powf(10.0f, (float)audio_state.acq_volume / (float)VOLUME_RESOLUTION / 20.0f), 1.0f, 0.001f);
+				float vol = saturation_f32(powf(10.0f, (float)vol_ctrl / (float)VOLUME_RESOLUTION / 20.0f), 1.0f, 0.001f);
 				float log10_vol = log10f(vol * 10.0f);
 				float compen_c2 = ((float)ESS_THD_COMPEN_C2) * log10_vol;
 				float compen_c3 = ((float)ESS_THD_COMPEN_C3) * log10_vol;
@@ -586,7 +586,7 @@ void ess_dac_volume(void)
 		}
 		else if (KIND_ESS_DAC == ES9039Q2M)
 		{
-			float vol_dB_2 = -saturation_f32((float)audio_state.acq_volume / 128.0, 0.0, -256.0);
+			float vol_dB_2 = -saturation_f32((float)vol_ctrl / 128.0, 0.0, -256.0);
 			i2cbuf[0] = 0x4A; // Resister #74 volume ch1
 			i2cbuf[1] = (uint8_t)vol_dB_2;
 			i2cbuf[2] = (uint8_t)vol_dB_2;
@@ -597,7 +597,7 @@ void ess_dac_volume(void)
 			// THD compensationの音量による影響を補正する
 			if (ENABLE_ESS_THD_COMPEN_VOL_CORR && ENABLE_ESS_DAC_THD_COMPEN)
 			{
-				float vol = saturation_f32(powf(10.0f, (float)audio_state.acq_volume / (float)VOLUME_RESOLUTION / 20.0f), 1.0f, 0.001f);
+				float vol = saturation_f32(powf(10.0f, (float)vol_ctrl / (float)VOLUME_RESOLUTION / 20.0f), 1.0f, 0.001f);
 				float log10_vol = log10f(vol * 10.0f);
 				float compen_c2 = ((float)ESS_THD_COMPEN_C2) * log10_vol;
 				float compen_c3 = ((float)ESS_THD_COMPEN_C3) * log10_vol;
@@ -626,7 +626,7 @@ void ess_dac_volume(void)
 		}
 		else if(KIND_ESS_DAC == ES9039PRO)
 		{
-			float vol_dB_2 = -saturation_f32((float)audio_state.acq_volume / 128.0, 0.0, -256.0);
+			float vol_dB_2 = -saturation_f32((float)vol_ctrl / 128.0, 0.0, -256.0);
 			i2cbuf[0] = 0x4A; // Resister #74 volume ch1
 			i2cbuf[1] = (uint8_t)vol_dB_2;
 			i2cbuf[2] = (uint8_t)vol_dB_2;
@@ -643,7 +643,7 @@ void ess_dac_volume(void)
 			// THD compensationの音量による影響を補正する
 			if (ENABLE_ESS_THD_COMPEN_VOL_CORR && ENABLE_ESS_DAC_THD_COMPEN)
 			{
-				float vol = saturation_f32(powf(10.0f, (float)audio_state.acq_volume / (float)VOLUME_RESOLUTION / 20.0f), 1.0f, 0.001f);
+				float vol = saturation_f32(powf(10.0f, (float)vol_ctrl / (float)VOLUME_RESOLUTION / 20.0f), 1.0f, 0.001f);
 				float log10_vol = log10f(vol * 10.0f);
 				float compen_c2 = ((float)ESS_THD_COMPEN_C2) * log10_vol;
 				float compen_c3 = ((float)ESS_THD_COMPEN_C3) * log10_vol;
@@ -694,7 +694,7 @@ void ess_dac_volume(void)
 			}
 		}
 	}
-	volume = audio_state.acq_volume;
+	volume = vol_ctrl;
 }
 
 void ess_dac_mute(void)

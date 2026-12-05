@@ -9,6 +9,7 @@
 #define _ESS_SPECIFIC_H_
 
 #include "stdbool.h"
+#include "stdint.h"
 
 // ESS DAC Kind
 #define ESS_DAC_NONE 0
@@ -30,7 +31,7 @@ extern void ess_dac_i2c_setup(void);
 extern void ess_dac_initialize(void);
 extern void ess_dac_activate(void);
 
-extern void ess_dac_volume(void);
+extern void ess_dac_volume(int16_t);
 extern bool get_ess_dac_mute(void);
 extern void ess_dac_mute(void);
 extern void ess_dac_unmute(void);
