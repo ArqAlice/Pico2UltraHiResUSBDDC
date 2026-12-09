@@ -10,10 +10,12 @@
 #include "hardware/vreg.h"
 #include "hardware/clocks.h"
 #include "hardware/i2c.h"
+#include "hardware/adc.h"
 #include "transmit_to_dac.h"
 #include "nonblocking_i2c.h"
 
 #define ADC_RESOLUTION (1.0f / 4096.0f)
+#define EXPONENT_A (0.365)
 
 void renew_cpu_clock(bool is_high_power)
 {
@@ -159,16 +161,21 @@ void volume_control(void)
 			audio_state.vol_float = 1.0;
 			float vol_ctrl = (float)audio_state.acq_volume;
 			if(USE_ADC_VOLUME){
-				value_adc_read_filter = value_adc_read_filter * (1.0 - COEF_FILTER) + COEF_FILTER * (float)adc_read();
+				value_adc_read_filter = value_adc_read_filter * (1.0f - COEF_FILTER) + COEF_FILTER * (float)adc_read();
 				uint16_t adc_read_filt_cutoff = ((uint16_t)value_adc_read_filter) & 0x0FF0; // 下位4bit分を捨てる。256段階の分解能で十分、値のブレ防止。
-				if(ADC_VOL_REVERSE_RESCUE)
+
+				float compensated_vol_val;
+				if (IS_VOL_VR_TYPE_A)
 				{
-					vol_ctrl -= ((float)adc_read_filt_cutoff * ADC_RESOLUTION) * 128.0f;
+					if(ADC_VOL_REVERSE_RESCUE) compensated_vol_val = powf((float)adc_read_filt_cutoff * ADC_RESOLUTION, EXPONENT_A);
+					else                       compensated_vol_val = powf(1.0f - ((float)adc_read_filt_cutoff * ADC_RESOLUTION), EXPONENT_A);
 				}
 				else
 				{
-					vol_ctrl -= (1.0 - (float)adc_read_filt_cutoff * ADC_RESOLUTION)  * 128.0f;
+					if(ADC_VOL_REVERSE_RESCUE) compensated_vol_val = (float)adc_read_filt_cutoff * ADC_RESOLUTION;
+					else                       compensated_vol_val = (1.0f - (float)adc_read_filt_cutoff) * ADC_RESOLUTION;
 				}
+				vol_ctrl -= compensated_vol_val * 128.0f * 128.0;
 			}
 			ess_dac_volume((int16_t)vol_ctrl);
 		}

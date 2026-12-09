@@ -89,6 +89,7 @@
 #define ADC_NUM (0)
 #define ADC_VOL_REVERSE_RESCUE (false)
 #define COEF_FILTER (0.25)
+#define IS_VOL_VR_TYPE_A (false)
 
 // User Configurable end ------------------------------------------------------------
 
