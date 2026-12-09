@@ -23,8 +23,8 @@
 
 // Test mode
 #define TEST_MODE (true)
-#define TEST_PIN1 (1)
-#define TEST_PIN2 (2)
+#define TEST_PIN1 (0)
+#define TEST_PIN2 (1)
 
 // String Desc.
 #define MFG_NAME ("ArqAlice")
@@ -49,9 +49,9 @@
 #define I2C_SCL (7)
 
 // I2S Pin : sideset0:BCLK, sideset1:LRCK (if No Changed)
-#define I2S_SIDESET_CHANGE (true)
-#define I2S_DATA_PIN (26)
-#define I2S_SIDESET_BASE (27)
+#define I2S_SIDESET_CHANGE (false)
+#define I2S_DATA_PIN (2)
+#define I2S_SIDESET_BASE (3)
 
 // Upsampler control
 // Core0 ratio is for 48k family; 96k uses /2, 192k uses /4 (min 1).
@@ -60,7 +60,7 @@
 // Core1 ratio is applied directly (1/2/4 are supported).
 #define CORE1_UP_RATIO_HP (2)
 #define CORE1_UP_RATIO_LP (1)
-#define DEFAULT_GAIN_RATIO (0.68) // Adjust this according to your filter to avoid clipping.
+#define DEFAULT_GAIN_RATIO (0.87) // Adjust this according to your filter to avoid clipping.
 
 // ESS DAC Specific
 #define USE_ESS_DAC (true)
@@ -84,12 +84,12 @@
 #define BOOT_WAIT_TIME_US (50000)
 
 // Volume Function
-#define USE_ADC_VOLUME (false)
+#define USE_ADC_VOLUME (true)
 #define ADC_PIN_NUM (26)
 #define ADC_NUM (0)
-#define ADC_VOL_REVERSE_RESCUE (false)
+#define ADC_VOL_REVERSE_RESCUE (true)
 #define COEF_FILTER (0.25)
-#define IS_VOL_VR_TYPE_A (false)
+#define IS_VOL_VR_TYPE_A (true)
 
 // User Configurable end ------------------------------------------------------------
 
