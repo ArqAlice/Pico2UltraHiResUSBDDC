@@ -344,7 +344,10 @@ int main(void)
 				if (size_using > 0)
 				{
 					I2C_RB_DATA buffer;
+					// ミュート割り込みの書き込みと使用数の更新が競合しないようにする。
+					uint32_t save = save_and_disable_interrupts();
 					i2c_ringbuf_read(&buffer, &i2c_ringbuffer0);
+					restore_interrupts(save);
 					i2c_write_dma(buffer.i2c, buffer.addr_7bit, buffer.data, buffer.len, buffer.nostop);
 					size_transfer = buffer.len;
 					time_start_i2c_transfer = get_absolute_time();

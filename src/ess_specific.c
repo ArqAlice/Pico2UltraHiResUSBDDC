@@ -7,6 +7,7 @@
 
 #include "ess_specific.h"
 #include "hardware/i2c.h"
+#include "hardware/sync.h"
 #include "common.h"
 #include "stdbool.h"
 #include "nonblocking_i2c.h"
@@ -555,7 +556,14 @@ void ess_dac_volume(int16_t vol_ctrl)
 	if (vol_ctrl != volume)
 	{
 		uint8_t i2cbuf[20] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-		I2C_RB_DATA i2c_rb_buf;
+		const bool correct_thd = ENABLE_ESS_THD_COMPEN_VOL_CORR && ENABLE_ESS_DAC_THD_COMPEN;
+		const int required = correct_thd ? (KIND_ESS_DAC == ES9038Q2M ? 2 : 3) : 1;
+		// 音量とTHD補正をまとめて登録できなければ、次のループで最新の音量を再試行する。
+		if (i2c_ringbuf_get_size_remain(&i2c_ringbuffer0) < required)
+			return;
+
+		I2C_RB_DATA pending[3];
+		int count = 0;
 
 		if (KIND_ESS_DAC == ES9038Q2M)
 		{
@@ -564,11 +572,10 @@ void ess_dac_volume(int16_t vol_ctrl)
 			i2cbuf[1] = (uint8_t)vol_dB_2;
 			i2cbuf[2] = (uint8_t)vol_dB_2;
 
-			i2c_ringbuf_set_data(I2C_PORT, I2C_ESS_DAC_ADDR >> 1, i2cbuf, 3, false, &i2c_rb_buf);
-			i2c_ringbuf_write(&i2c_rb_buf, &i2c_ringbuffer0);
+			i2c_ringbuf_set_data(I2C_PORT, I2C_ESS_DAC_ADDR >> 1, i2cbuf, 3, false, &pending[count++]);
 
 			// THD compensationの音量による影響を補正する
-			if (ENABLE_ESS_THD_COMPEN_VOL_CORR && ENABLE_ESS_DAC_THD_COMPEN)
+			if (correct_thd)
 			{
 				float vol = saturation_f32(powf(10.0f, (float)vol_ctrl / (float)VOLUME_RESOLUTION / 20.0f), 1.0f, 0.001f);
 				float log10_vol = log10f(vol * 10.0f);
@@ -580,8 +587,7 @@ void ess_dac_volume(int16_t vol_ctrl)
 				i2cbuf[3] = (uint8_t)(((int16_t)compen_c3) & 0xFF);
 				i2cbuf[4] = (uint8_t)((((int16_t)compen_c3) & 0xFF00) >> 8);
 
-				i2c_ringbuf_set_data(I2C_PORT, I2C_ESS_DAC_ADDR >> 1, i2cbuf, 5, false, &i2c_rb_buf);
-				i2c_ringbuf_write(&i2c_rb_buf, &i2c_ringbuffer0);
+				i2c_ringbuf_set_data(I2C_PORT, I2C_ESS_DAC_ADDR >> 1, i2cbuf, 5, false, &pending[count++]);
 			}
 		}
 		else if (KIND_ESS_DAC == ES9039Q2M)
@@ -591,11 +597,10 @@ void ess_dac_volume(int16_t vol_ctrl)
 			i2cbuf[1] = (uint8_t)vol_dB_2;
 			i2cbuf[2] = (uint8_t)vol_dB_2;
 
-			i2c_ringbuf_set_data(I2C_PORT, I2C_ESS_DAC_ADDR >> 1, i2cbuf, 3, false, &i2c_rb_buf);
-			i2c_ringbuf_write(&i2c_rb_buf, &i2c_ringbuffer0);
+			i2c_ringbuf_set_data(I2C_PORT, I2C_ESS_DAC_ADDR >> 1, i2cbuf, 3, false, &pending[count++]);
 
 			// THD compensationの音量による影響を補正する
-			if (ENABLE_ESS_THD_COMPEN_VOL_CORR && ENABLE_ESS_DAC_THD_COMPEN)
+			if (correct_thd)
 			{
 				float vol = saturation_f32(powf(10.0f, (float)vol_ctrl / (float)VOLUME_RESOLUTION / 20.0f), 1.0f, 0.001f);
 				float log10_vol = log10f(vol * 10.0f);
@@ -611,8 +616,7 @@ void ess_dac_volume(int16_t vol_ctrl)
 				i2cbuf[3] = c2_l;
 				i2cbuf[4] = c2_h;
 
-				i2c_ringbuf_set_data(I2C_PORT, I2C_ESS_DAC_ADDR >> 1, i2cbuf, 5, false, &i2c_rb_buf);
-				i2c_ringbuf_write(&i2c_rb_buf, &i2c_ringbuffer0);
+				i2c_ringbuf_set_data(I2C_PORT, I2C_ESS_DAC_ADDR >> 1, i2cbuf, 5, false, &pending[count++]);
 
 				i2cbuf[0] = 0x6B; // THD Compensation C3 start address
 				i2cbuf[1] = c3_l;
@@ -620,8 +624,7 @@ void ess_dac_volume(int16_t vol_ctrl)
 				i2cbuf[3] = c3_l;
 				i2cbuf[4] = c3_h;
 
-				i2c_ringbuf_set_data(I2C_PORT, I2C_ESS_DAC_ADDR >> 1, i2cbuf, 5, false, &i2c_rb_buf);
-				i2c_ringbuf_write(&i2c_rb_buf, &i2c_ringbuffer0);
+				i2c_ringbuf_set_data(I2C_PORT, I2C_ESS_DAC_ADDR >> 1, i2cbuf, 5, false, &pending[count++]);
 			}
 		}
 		else if(KIND_ESS_DAC == ES9039PRO)
@@ -637,11 +640,10 @@ void ess_dac_volume(int16_t vol_ctrl)
 			i2cbuf[7] = (uint8_t)vol_dB_2;
 			i2cbuf[8] = (uint8_t)vol_dB_2;
 
-			i2c_ringbuf_set_data(I2C_PORT, I2C_ESS_DAC_ADDR >> 1, i2cbuf, 9, false, &i2c_rb_buf);
-			i2c_ringbuf_write(&i2c_rb_buf, &i2c_ringbuffer0);
+			i2c_ringbuf_set_data(I2C_PORT, I2C_ESS_DAC_ADDR >> 1, i2cbuf, 9, false, &pending[count++]);
 
 			// THD compensationの音量による影響を補正する
-			if (ENABLE_ESS_THD_COMPEN_VOL_CORR && ENABLE_ESS_DAC_THD_COMPEN)
+			if (correct_thd)
 			{
 				float vol = saturation_f32(powf(10.0f, (float)vol_ctrl / (float)VOLUME_RESOLUTION / 20.0f), 1.0f, 0.001f);
 				float log10_vol = log10f(vol * 10.0f);
@@ -669,8 +671,7 @@ void ess_dac_volume(int16_t vol_ctrl)
 				i2cbuf[14] = c2_h;
 				i2cbuf[15] = c2_l;
 				i2cbuf[16] = c2_h;
-				i2c_ringbuf_set_data(I2C_PORT, I2C_ESS_DAC_ADDR >> 1, i2cbuf, 17, false, &i2c_rb_buf);
-				i2c_ringbuf_write(&i2c_rb_buf, &i2c_ringbuffer0);
+				i2c_ringbuf_set_data(I2C_PORT, I2C_ESS_DAC_ADDR >> 1, i2cbuf, 17, false, &pending[count++]);
 
 				i2cbuf[0] = 0x6B; // THD Compensation C3 start address
 				i2cbuf[1] = c3_l;
@@ -689,12 +690,20 @@ void ess_dac_volume(int16_t vol_ctrl)
 				i2cbuf[14] = c3_h;
 				i2cbuf[15] = c3_l;
 				i2cbuf[16] = c3_h;
-				i2c_ringbuf_set_data(I2C_PORT, I2C_ESS_DAC_ADDR >> 1, i2cbuf, 17, false, &i2c_rb_buf);
-				i2c_ringbuf_write(&i2c_rb_buf, &i2c_ringbuffer0);
+				i2c_ringbuf_set_data(I2C_PORT, I2C_ESS_DAC_ADDR >> 1, i2cbuf, 17, false, &pending[count++]);
 			}
 		}
+
+		// Core0のミュート割り込みも書き込むため、空きの再確認と登録だけを保護する。
+		uint32_t save = save_and_disable_interrupts();
+		if (count > 0 && i2c_ringbuf_get_size_remain(&i2c_ringbuffer0) >= count)
+		{
+			for (int i = 0; i < count; ++i)
+				i2c_ringbuf_write(&pending[i], &i2c_ringbuffer0);
+			volume = vol_ctrl;
+		}
+		restore_interrupts(save);
 	}
-	volume = vol_ctrl;
 }
 
 void ess_dac_mute(void)
