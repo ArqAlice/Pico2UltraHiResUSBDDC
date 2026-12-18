@@ -60,7 +60,7 @@
 // Core1 ratio is applied directly (1/2/4 are supported).
 #define CORE1_UP_RATIO_HP (2)
 #define CORE1_UP_RATIO_LP (1)
-#define DEFAULT_GAIN_RATIO (0.87) // Adjust this according to your filter to avoid clipping.
+#define DEFAULT_GAIN_RATIO (0.85) // Adjust this according to your filter to avoid clipping.
 
 // ESS DAC Specific
 #define USE_ESS_DAC (true)
@@ -72,7 +72,7 @@
 #define ENABLE_ESS_THD_COMPEN_VOL_CORR (false)
 #define ESS_THD_COMPEN_C2 (0) // 16bit signed int
 #define ESS_THD_COMPEN_C3 (0) // 16bit signed int
-#define ESS_DPLL_BANDWIDTH (0xA0) // 0~255, 0 is DPLL off
+#define ESS_DPLL_BANDWIDTH (0x80) // 0~255, 0 is DPLL off
 #define ESS_DPLL_LOCKSPEED (8)   // 0~16
 #define LR_SWAP (true)
 #define TIME_ES9038Q2M_DEPOP_USEC (40000)
@@ -90,7 +90,7 @@
 #define ADC_VOL_REVERSE_RESCUE (true)
 #define COEF_FILTER (0.25)
 #define ADC_VOLUME_DEADBAND (15) // 平滑化後の12bit ADC値がホールド値の±15以内なら音量を維持
-#define IS_VOL_VR_TYPE_A (true)
+#define IS_VOL_VR_TYPE_A (false)
 
 // User Configurable end ------------------------------------------------------------
 
