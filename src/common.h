@@ -89,6 +89,7 @@
 #define ADC_NUM (0)
 #define ADC_VOL_REVERSE_RESCUE (true)
 #define COEF_FILTER (0.25)
+#define ADC_VOLUME_DEADBAND (15) // 平滑化後の12bit ADC値がホールド値の±15以内なら音量を維持
 #define IS_VOL_VR_TYPE_A (true)
 
 // User Configurable end ------------------------------------------------------------

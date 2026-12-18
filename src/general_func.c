@@ -15,6 +15,7 @@
 #include "nonblocking_i2c.h"
 
 #define ADC_RESOLUTION (1.0f / 4096.0f)
+#define ADC_VOLUME_INTERVAL_US 20000u
 #define EXPONENT_A (0.365)
 
 void renew_cpu_clock(bool is_high_power)
@@ -150,33 +151,63 @@ void setup_I2C(void)
 	i2c_dma_initialize(I2C_PORT);
 }
 
+static float read_adc_attenuation(void)
+{
+	static bool initialized = false;
+	static float filtered_adc;
+	static uint16_t held_adc;
+	static float attenuation;
+	static uint64_t next_adc_update_us;
+
+	const uint64_t now_us = time_us_64();
+	if (now_us < next_adc_update_us)
+		return attenuation;
+	next_adc_update_us = now_us + ADC_VOLUME_INTERVAL_US;
+
+	const uint16_t sample = adc_read();
+	if (!initialized)
+	{
+		filtered_adc = sample;
+		initialized = true;
+	}
+	else
+	{
+		filtered_adc = filtered_adc * (1.0f - COEF_FILTER) + COEF_FILTER * (float)sample;
+		// 量子化前の値を前回採用した値と比較し、ゆっくりした変化も検出する。
+		const int delta = (int)filtered_adc - (int)held_adc;
+		if (delta >= -ADC_VOLUME_DEADBAND && delta <= ADC_VOLUME_DEADBAND)
+			return attenuation;
+	}
+
+	held_adc = (uint16_t)filtered_adc;
+	uint16_t adc_read_filt_cutoff = held_adc & 0x0FF0; // 下位4bit分を捨てる。256段階の分解能で十分、値のブレ防止。
+
+	float compensated_vol_val;
+	if (IS_VOL_VR_TYPE_A)
+	{
+		if(ADC_VOL_REVERSE_RESCUE) compensated_vol_val = powf((float)adc_read_filt_cutoff * ADC_RESOLUTION, EXPONENT_A);
+		else                       compensated_vol_val = powf(1.0f - ((float)adc_read_filt_cutoff * ADC_RESOLUTION), EXPONENT_A);
+	}
+	else
+	{
+		if(ADC_VOL_REVERSE_RESCUE) compensated_vol_val = (float)adc_read_filt_cutoff * ADC_RESOLUTION;
+		else                       compensated_vol_val = (1.0f - (float)adc_read_filt_cutoff) * ADC_RESOLUTION;
+	}
+	attenuation = compensated_vol_val * 128.0f * 128.0f;
+	return attenuation;
+}
+
 void volume_control(void)
 {
-	static float value_adc_read_filter = 0.0f;
-
 	if (!audio_state.mute)
 	{
 		if (ENABLE_ESS_DAC_VOLUME)
 		{
 			audio_state.vol_float = 1.0;
 			float vol_ctrl = (float)audio_state.acq_volume;
-			if(USE_ADC_VOLUME){
-				value_adc_read_filter = value_adc_read_filter * (1.0f - COEF_FILTER) + COEF_FILTER * (float)adc_read();
-				uint16_t adc_read_filt_cutoff = ((uint16_t)value_adc_read_filter) & 0x0FF0; // 下位4bit分を捨てる。256段階の分解能で十分、値のブレ防止。
-
-				float compensated_vol_val;
-				if (IS_VOL_VR_TYPE_A)
-				{
-					if(ADC_VOL_REVERSE_RESCUE) compensated_vol_val = powf((float)adc_read_filt_cutoff * ADC_RESOLUTION, EXPONENT_A);
-					else                       compensated_vol_val = powf(1.0f - ((float)adc_read_filt_cutoff * ADC_RESOLUTION), EXPONENT_A);
-				}
-				else
-				{
-					if(ADC_VOL_REVERSE_RESCUE) compensated_vol_val = (float)adc_read_filt_cutoff * ADC_RESOLUTION;
-					else                       compensated_vol_val = (1.0f - (float)adc_read_filt_cutoff) * ADC_RESOLUTION;
-				}
-				vol_ctrl -= compensated_vol_val * 128.0f * 128.0;
-			}
+			// ADC値を保持している間もUSB音量の変更は即時反映する。
+			if (USE_ADC_VOLUME)
+				vol_ctrl -= read_adc_attenuation();
 			ess_dac_volume((int16_t)vol_ctrl);
 		}
 		else
